@@ -440,6 +440,45 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.timer-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+
+.timer-progress-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.timer-progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #d7eaf3;
+  appearance: none;
+}
+
+.timer-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #d7eaf3;
+}
+
+.timer-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #49aee8, #258dca);
+  transition: width 0.3s ease;
+}
+
+.timer-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #49aee8, #258dca);
+}
+
 .timer-status {
   min-height: 24px;
   margin: 4px 0 12px;

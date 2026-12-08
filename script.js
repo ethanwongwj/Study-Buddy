@@ -176,7 +176,8 @@ function createTimer(
   hoursInputId = null,
   onStarted = null,
   onFinished = null,
-  onReset = null
+  onReset = null,
+  progressId = null
 ) {
   const minutesInput = document.getElementById(minutesInputId);
   const hoursInput = hoursInputId ? document.getElementById(hoursInputId) : null;
@@ -184,8 +185,10 @@ function createTimer(
   const status = document.getElementById(statusId);
   const startButton = document.getElementById(startId);
   const resetButton = document.getElementById(resetId);
+  const progress = progressId ? document.getElementById(progressId) : null;
 
   let remainingSeconds = getTotalSeconds();
+  let durationSeconds = remainingSeconds;
   let intervalId = null;
 
   function getTotalSeconds() {
@@ -208,6 +211,10 @@ function createTimer(
 
   function updateDisplay() {
     display.textContent = formatTime(remainingSeconds);
+    if (progress) {
+      const progressValue = durationSeconds > 0 ? (remainingSeconds / durationSeconds) * 100 : 0;
+      progress.value = String(progressValue);
+    }
   }
 
   function stopTimer() {
@@ -220,6 +227,7 @@ function createTimer(
   function resetTimer() {
     stopTimer();
     remainingSeconds = getTotalSeconds();
+    durationSeconds = remainingSeconds;
     startButton.textContent = startButton.dataset.startText;
     status.textContent = readyText;
     updateDisplay();
@@ -312,8 +320,7 @@ function setBreakLocked(locked, resetTimer = true, lockedStatus = null) {
   if (locked && resetTimer) breakTimer.reset();
   breakPanel.classList.toggle("is-locked", locked);
   [breakLockIcon, breakCornerLockIcon].forEach((icon) => {
-    icon.textContent = locked ? "🔒" : "🔓";
-    icon.setAttribute("aria-label", locked ? "Break timer locked" : "Break timer unlocked");
+    icon.hidden = !locked;
   });
   breakStart.disabled = locked;
   breakReset.disabled = locked;
@@ -333,7 +340,8 @@ breakTimer = createTimer(
   () => setBreakLocked(true, false, "Break finished. Locked until study time finishes."),
   () => {
     if (breakLocked) breakStatus.textContent = "Locked until study time finishes";
-  }
+  },
+  "breakProgress"
 );
 
 createTimer(
@@ -347,7 +355,8 @@ createTimer(
   "studyHours",
   () => setBreakLocked(true),
   () => setBreakLocked(false),
-  () => setBreakLocked(true)
+  () => setBreakLocked(true),
+  "studyProgress"
 );
 
 renderAssignments();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Study Buddy</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div class="background-shapes" aria-hidden="true">
@@ -70,6 +70,10 @@
           <span class="timer-icon break-lock-indicator" id="breakLockIcon" role="img" aria-label="Break timer locked">🔒</span>
           <div class="timer-display" id="breakDisplay" aria-live="polite">15:00</div>
         </div>
+        <div class="timer-progress-row">
+          <span class="timer-progress-label">Time left</span>
+        </div>
+        <progress class="timer-progress" id="breakProgress" max="100" value="100" aria-label="Break time remaining">Time remaining</progress>
         <p class="timer-status" id="breakStatus" aria-live="polite">Locked until study time finishes</p>
         <button class="timer-button" id="breakStart" type="button" disabled>Start break</button>
         <button class="reset-button" id="breakReset" type="button" disabled>Reset</button>
@@ -98,6 +102,10 @@
         </div>
 
         <div class="timer-display" id="studyDisplay" aria-live="polite">00:45:00</div>
+        <div class="timer-progress-row">
+          <span class="timer-progress-label">Time left</span>
+        </div>
+        <progress class="timer-progress" id="studyProgress" max="100" value="100" aria-label="Study time remaining">Time remaining</progress>
         <p class="timer-status" id="studyStatus">Ready to study</p>
         <button class="timer-button" id="studyStart" type="button">Start study</button>
         <button class="reset-button" id="studyReset" type="button">Reset</button>
@@ -105,6 +113,6 @@
     </div>
   </main>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
