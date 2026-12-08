@@ -55,6 +55,100 @@ body::after {
   box-shadow: -150px -160px 0 -90px rgba(255, 255, 255, 0.38);
 }
 
+.background-shapes {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.background-shapes span {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgba(37, 141, 202, 0.28);
+  animation: drift-shape var(--duration) linear var(--delay) infinite;
+}
+
+.background-shapes span:nth-child(1) {
+  --top: 4%;
+  --left: 12%;
+  --size: 14px;
+  --duration: 24s;
+  --delay: -8s;
+  --drift: 7vw;
+}
+
+.background-shapes span:nth-child(2) {
+  --top: 18%;
+  --left: 38%;
+  --size: 10px;
+  --duration: 30s;
+  --delay: -20s;
+  --drift: -5vw;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.background-shapes span:nth-child(3) {
+  --top: 32%;
+  --left: 76%;
+  --size: 17px;
+  --duration: 27s;
+  --delay: -12s;
+  --drift: 6vw;
+}
+
+.background-shapes span:nth-child(4) {
+  --top: 48%;
+  --left: 24%;
+  --size: 11px;
+  --duration: 32s;
+  --delay: -25s;
+  --drift: -8vw;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.background-shapes span:nth-child(5) {
+  --top: 63%;
+  --left: 61%;
+  --size: 13px;
+  --duration: 25s;
+  --delay: -10s;
+  --drift: 8vw;
+}
+
+.background-shapes span:nth-child(6) {
+  --top: 78%;
+  --left: 88%;
+  --size: 9px;
+  --duration: 29s;
+  --delay: -17s;
+  --drift: -6vw;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.background-shapes span:nth-child(7) {
+  --top: 90%;
+  --left: 47%;
+  --size: 15px;
+  --duration: 31s;
+  --delay: -22s;
+  --drift: 5vw;
+}
+
+@keyframes drift-shape {
+  to {
+    transform: translate3d(var(--drift), 48vh, 0) rotate(300deg);
+  }
+}
+
 .app {
   max-width: 980px;
   margin: 0 auto;
@@ -281,6 +375,22 @@ h2 {
   font-size: 1.35rem;
 }
 
+.break-time-wrap {
+  position: relative;
+}
+
+.break-lock-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font-size: 2rem;
+}
+
 .timer-grid .timer-panel:last-child .timer-icon {
   background: #d9f2ff;
   color: #258dca;
@@ -310,6 +420,17 @@ h2 {
   font-weight: 800;
 }
 
+.study-time-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.study-time-controls > div {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
 .timer-display {
   margin: 14px 0 2px;
   font-size: clamp(3rem, 10vw, 4.4rem);
@@ -337,6 +458,17 @@ h2 {
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 8px 18px rgba(37, 141, 202, 0.22);
+}
+
+.timer-button:disabled,
+.reset-button:disabled,
+.minutes-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.timer-button:disabled {
+  box-shadow: none;
 }
 
 .reset-button {
@@ -375,5 +507,11 @@ h2 {
 
   .timer-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-shapes span {
+    animation: none;
   }
 }

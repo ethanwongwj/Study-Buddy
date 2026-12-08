@@ -93,19 +93,116 @@ assignmentForm.addEventListener("submit", (event) => {
   assignmentInput.focus();
 });
 
-function createTimer(minutesInputId, displayId, statusId, startId, resetId, readyText, finishedText) {
+let finishSoundContext = null;
+let finishSoundUnavailable = false;
+
+function prepareFinishSound() {
+  const AudioContextType = window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextType) {
+    finishSoundUnavailable = true;
+    return;
+  }
+
+  try {
+    if (!finishSoundContext) finishSoundContext = new AudioContextType();
+    finishSoundUnavailable = false;
+
+    if (finishSoundContext.state === "suspended") {
+      finishSoundContext.resume().catch((error) => {
+        finishSoundUnavailable = true;
+        console.error("Could not enable the timer finish sound.", error);
+      });
+    }
+  } catch (error) {
+    finishSoundUnavailable = true;
+    console.error("Could not prepare the timer finish sound.", error);
+  }
+}
+
+function playFinishSound(status) {
+  if (!finishSoundContext || finishSoundUnavailable) {
+    status.textContent += " Sound is unavailable in this browser.";
+    return;
+  }
+
+  function playChime() {
+    const startTime = finishSoundContext.currentTime;
+
+    [0, 0.5, 1].forEach((delay) => {
+      [880, 1320].forEach((frequency) => {
+        const oscillator = finishSoundContext.createOscillator();
+        const volume = finishSoundContext.createGain();
+        const toneStart = startTime + delay;
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, toneStart);
+        volume.gain.setValueAtTime(0.0001, toneStart);
+        volume.gain.exponentialRampToValueAtTime(0.18, toneStart + 0.02);
+        volume.gain.exponentialRampToValueAtTime(0.0001, toneStart + 0.35);
+        oscillator.connect(volume);
+        volume.connect(finishSoundContext.destination);
+        oscillator.start(toneStart);
+        oscillator.stop(toneStart + 0.35);
+      });
+    });
+  }
+
+  if (finishSoundContext.state === "suspended") {
+    finishSoundContext.resume().then(playChime).catch((error) => {
+      finishSoundUnavailable = true;
+      status.textContent += " Sound could not play.";
+      console.error("Could not play the timer finish sound.", error);
+    });
+    return;
+  }
+
+  try {
+    playChime();
+  } catch (error) {
+    status.textContent += " Sound could not play.";
+    console.error("Could not play the timer finish sound.", error);
+  }
+}
+
+function createTimer(
+  minutesInputId,
+  displayId,
+  statusId,
+  startId,
+  resetId,
+  readyText,
+  finishedText,
+  hoursInputId = null,
+  onStarted = null,
+  onFinished = null,
+  onReset = null
+) {
   const minutesInput = document.getElementById(minutesInputId);
+  const hoursInput = hoursInputId ? document.getElementById(hoursInputId) : null;
   const display = document.getElementById(displayId);
   const status = document.getElementById(statusId);
   const startButton = document.getElementById(startId);
   const resetButton = document.getElementById(resetId);
 
-  let remainingSeconds = Number(minutesInput.value) * 60;
+  let remainingSeconds = getTotalSeconds();
   let intervalId = null;
 
+  function getTotalSeconds() {
+    const minutes = Number(minutesInput.value) || 0;
+    const hours = hoursInput ? (Number(hoursInput.value) || 0) : 0;
+    return (hours * 60 + minutes) * 60;
+  }
+
   function formatTime(totalSeconds) {
-    const minutes = Math.floor(totalSeconds / 60);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
+
+    if (hoursInput) {
+      return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
 
@@ -122,10 +219,11 @@ function createTimer(minutesInputId, displayId, statusId, startId, resetId, read
 
   function resetTimer() {
     stopTimer();
-    remainingSeconds = Math.max(1, Number(minutesInput.value) || 1) * 60;
+    remainingSeconds = getTotalSeconds();
     startButton.textContent = startButton.dataset.startText;
     status.textContent = readyText;
     updateDisplay();
+    if (onReset) onReset();
   }
 
   startButton.dataset.startText = startButton.textContent;
@@ -142,6 +240,20 @@ function createTimer(minutesInputId, displayId, statusId, startId, resetId, read
     resetTimer();
   });
 
+  if (hoursInput) {
+    hoursInput.addEventListener("change", () => {
+      const maximum = Number(hoursInput.max);
+      const minimum = Number(hoursInput.min);
+      let hours = Number(hoursInput.value);
+
+      if (!Number.isFinite(hours) || hours < minimum) hours = minimum;
+      if (hours > maximum) hours = maximum;
+
+      hoursInput.value = String(hours);
+      resetTimer();
+    });
+  }
+
   startButton.addEventListener("click", () => {
     if (intervalId !== null) {
       stopTimer();
@@ -151,9 +263,16 @@ function createTimer(minutesInputId, displayId, statusId, startId, resetId, read
     }
 
     if (remainingSeconds === 0) {
-      remainingSeconds = Math.max(1, Number(minutesInput.value) || 1) * 60;
+      remainingSeconds = getTotalSeconds();
     }
 
+    if (remainingSeconds === 0) {
+      status.textContent = "Set at least 1 minute";
+      return;
+    }
+
+    prepareFinishSound();
+    if (onStarted) onStarted();
     status.textContent = "Timer running";
     startButton.textContent = "Pause";
 
@@ -167,32 +286,68 @@ function createTimer(minutesInputId, displayId, statusId, startId, resetId, read
         updateDisplay();
         startButton.textContent = startButton.dataset.startText;
         status.textContent = finishedText;
+        playFinishSound(status);
+        if (onFinished) onFinished();
       }
     }, 1000);
   });
 
   resetButton.addEventListener("click", resetTimer);
   resetTimer();
+  return { reset: resetTimer };
 }
 
-createTimer(
+const breakPanel = document.getElementById("breakPanel");
+const breakLockIcon = document.getElementById("breakLockIcon");
+const breakCornerLockIcon = document.getElementById("breakCornerLockIcon");
+const breakMinutes = document.getElementById("breakMinutes");
+const breakStart = document.getElementById("breakStart");
+const breakReset = document.getElementById("breakReset");
+const breakStatus = document.getElementById("breakStatus");
+let breakLocked = true;
+let breakTimer;
+
+function setBreakLocked(locked, resetTimer = true, lockedStatus = null) {
+  breakLocked = locked;
+  if (locked && resetTimer) breakTimer.reset();
+  breakPanel.classList.toggle("is-locked", locked);
+  [breakLockIcon, breakCornerLockIcon].forEach((icon) => {
+    icon.textContent = locked ? "🔒" : "🔓";
+    icon.setAttribute("aria-label", locked ? "Break timer locked" : "Break timer unlocked");
+  });
+  breakStart.disabled = locked;
+  breakReset.disabled = locked;
+  breakStatus.textContent = locked ? (lockedStatus || "Locked until study time finishes") : "Ready for a break";
+}
+
+breakTimer = createTimer(
   "breakMinutes",
   "breakDisplay",
   "breakStatus",
   "breakStart",
   "breakReset",
   "Ready for a break",
-  "Time is up! Your break is finished."
+  "Time is up! Your break is finished.",
+  null,
+  null,
+  () => setBreakLocked(true, false, "Break finished. Locked until study time finishes."),
+  () => {
+    if (breakLocked) breakStatus.textContent = "Locked until study time finishes";
+  }
 );
 
 createTimer(
-  "restMinutes",
-  "restDisplay",
-  "restStatus",
-  "restStart",
-  "restReset",
-  "Ready to rest",
-  "Time is up! Rest time is finished."
+  "studyMinutes",
+  "studyDisplay",
+  "studyStatus",
+  "studyStart",
+  "studyReset",
+  "Ready to study",
+  "Time is up! Study time is finished.",
+  "studyHours",
+  () => setBreakLocked(true),
+  () => setBreakLocked(false),
+  () => setBreakLocked(true)
 );
 
 renderAssignments();

@@ -8,6 +8,15 @@
   <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
+  <div class="background-shapes" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
   <main class="app">
     <header class="app-header">
       <div>
@@ -41,48 +50,57 @@
     </section>
 
     <div class="timer-grid">
-      <section class="panel timer-panel" aria-labelledby="breakTitle">
+      <section class="panel timer-panel is-locked" id="breakPanel" aria-labelledby="breakTitle">
         <div class="section-heading">
           <div>
             <p class="step">AFTER STUDYING</p>
             <h2 id="breakTitle">Take a break</h2>
             <p class="feature-description">Set a short break timer after finishing some study time.</p>
           </div>
-          <span class="timer-icon" aria-hidden="true">☕</span>
+          <span class="timer-icon" id="breakCornerLockIcon" role="img" aria-label="Break timer locked">🔒</span>
         </div>
 
         <label class="time-label" for="breakMinutes">Break length</label>
         <div class="timer-controls">
-          <input id="breakMinutes" class="minutes-input" type="number" min="1" max="60" value="5" aria-label="Break minutes">
+          <input id="breakMinutes" class="minutes-input" type="number" min="1" max="45" value="15" aria-label="Break minutes">
           <span>minutes</span>
         </div>
 
-        <div class="timer-display" id="breakDisplay" aria-live="polite">05:00</div>
-        <p class="timer-status" id="breakStatus">Ready for a break</p>
-        <button class="timer-button" id="breakStart" type="button">Start break</button>
-        <button class="reset-button" id="breakReset" type="button">Reset</button>
+        <div class="break-time-wrap">
+          <span class="timer-icon break-lock-indicator" id="breakLockIcon" role="img" aria-label="Break timer locked">🔒</span>
+          <div class="timer-display" id="breakDisplay" aria-live="polite">15:00</div>
+        </div>
+        <p class="timer-status" id="breakStatus" aria-live="polite">Locked until study time finishes</p>
+        <button class="timer-button" id="breakStart" type="button" disabled>Start break</button>
+        <button class="reset-button" id="breakReset" type="button" disabled>Reset</button>
       </section>
 
-      <section class="panel timer-panel" aria-labelledby="restTitle">
+      <section class="panel timer-panel" aria-labelledby="studyTitle">
         <div class="section-heading">
           <div>
-            <p class="step">REST &amp; RECHARGE</p>
-            <h2 id="restTitle">Time to relax</h2>
-            <p class="feature-description">Set a timer to rest or play before you study again.</p>
+            <p class="step">FOCUS TIME</p>
+            <h2 id="studyTitle">Time to study</h2>
+            <p class="feature-description">Set a timer and focus on your assignment.</p>
           </div>
-          <span class="timer-icon" aria-hidden="true">★</span>
+          <span class="timer-icon" aria-hidden="true">📚</span>
         </div>
 
-        <label class="time-label" for="restMinutes">Rest length</label>
-        <div class="timer-controls">
-          <input id="restMinutes" class="minutes-input" type="number" min="1" max="120" value="15" aria-label="Rest minutes">
-          <span>minutes</span>
+        <label class="time-label">Study length</label>
+        <div class="timer-controls study-time-controls">
+          <div>
+            <input id="studyHours" class="minutes-input" type="number" min="0" max="2" value="0" aria-label="Study hours">
+            <span>hours</span>
+          </div>
+          <div>
+            <input id="studyMinutes" class="minutes-input" type="number" min="0" max="59" value="45" aria-label="Study minutes">
+            <span>minutes</span>
+          </div>
         </div>
 
-        <div class="timer-display" id="restDisplay" aria-live="polite">15:00</div>
-        <p class="timer-status" id="restStatus">Ready to rest</p>
-        <button class="timer-button" id="restStart" type="button">Start rest</button>
-        <button class="reset-button" id="restReset" type="button">Reset</button>
+        <div class="timer-display" id="studyDisplay" aria-live="polite">00:45:00</div>
+        <p class="timer-status" id="studyStatus">Ready to study</p>
+        <button class="timer-button" id="studyStart" type="button">Start study</button>
+        <button class="reset-button" id="studyReset" type="button">Reset</button>
       </section>
     </div>
   </main>
