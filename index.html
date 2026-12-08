@@ -3,18 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My App</title>
+  <title>Study Buddy</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-  <main>
-    <h1>My App</h1>
-    <p class="tagline">Built at the Computhink AI Coding Camp.</p>
+  <main class="app">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">MY STUDY PLAN</p>
+        <h1>Study Buddy</h1>
+      </div>
+      <div class="progress-badge" id="progressBadge" aria-live="polite">
+        <strong id="progressCount">0/0</strong>
+        <span>done</span>
+      </div>
+    </header>
 
-    <!-- Your app goes here. Build it one Must at a time with Copilot. -->
+    <section class="panel assignments-panel" aria-labelledby="assignmentsTitle">
+      <div class="section-heading">
+        <div>
+          <p class="step">STEP 1</p>
+          <h2 id="assignmentsTitle">My assignments</h2>
+          <p class="feature-description">Add tasks and tick them off when they are complete.</p>
+        </div>
+      </div>
+
+      <form id="assignmentForm" class="assignment-form">
+        <label class="sr-only" for="assignmentInput">Assignment name</label>
+        <input id="assignmentInput" type="text" maxlength="80" placeholder="Add an assignment..." autocomplete="off" required>
+        <button class="add-button" type="submit" aria-label="Add assignment">+</button>
+      </form>
+
+      <ul id="assignmentList" class="assignment-list" aria-live="polite"></ul>
+      <p id="emptyMessage" class="empty-message">No assignments yet. Add the first one!</p>
+      <p id="allDoneMessage" class="all-done" hidden>Great job! Every assignment is complete.</p>
+    </section>
+
+    <div class="timer-grid">
+      <section class="panel timer-panel" aria-labelledby="breakTitle">
+        <div class="section-heading">
+          <div>
+            <p class="step">AFTER STUDYING</p>
+            <h2 id="breakTitle">Take a break</h2>
+            <p class="feature-description">Set a short break timer after finishing some study time.</p>
+          </div>
+          <span class="timer-icon" aria-hidden="true">☕</span>
+        </div>
+
+        <label class="time-label" for="breakMinutes">Break length</label>
+        <div class="timer-controls">
+          <input id="breakMinutes" class="minutes-input" type="number" min="1" max="60" value="5" aria-label="Break minutes">
+          <span>minutes</span>
+        </div>
+
+        <div class="timer-display" id="breakDisplay" aria-live="polite">05:00</div>
+        <p class="timer-status" id="breakStatus">Ready for a break</p>
+        <button class="timer-button" id="breakStart" type="button">Start break</button>
+        <button class="reset-button" id="breakReset" type="button">Reset</button>
+      </section>
+
+      <section class="panel timer-panel" aria-labelledby="restTitle">
+        <div class="section-heading">
+          <div>
+            <p class="step">REST &amp; RECHARGE</p>
+            <h2 id="restTitle">Time to relax</h2>
+            <p class="feature-description">Set a timer to rest or play before you study again.</p>
+          </div>
+          <span class="timer-icon" aria-hidden="true">★</span>
+        </div>
+
+        <label class="time-label" for="restMinutes">Rest length</label>
+        <div class="timer-controls">
+          <input id="restMinutes" class="minutes-input" type="number" min="1" max="120" value="15" aria-label="Rest minutes">
+          <span>minutes</span>
+        </div>
+
+        <div class="timer-display" id="restDisplay" aria-live="polite">15:00</div>
+        <p class="timer-status" id="restStatus">Ready to rest</p>
+        <button class="timer-button" id="restStart" type="button">Start rest</button>
+        <button class="reset-button" id="restReset" type="button">Reset</button>
+      </section>
+    </div>
   </main>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>

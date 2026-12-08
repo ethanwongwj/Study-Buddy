@@ -7,23 +7,23 @@ This file is public: write "a 13-year-old", never a real name or a school name.
 ## One-liner
 
 (MVP Plan Worksheet, Section 1)
-My app lets ___ ___.
+My app lets me to focus yb listing what i must do
 
 ## User + problem
 
 (MVP Plan Worksheet, Section 2)
-___ needs ___ because ___.
+I need motivation to do my homework because it would pile up if I procrastinate.
 
 ## Musts + done when
 
 (MVP Plan Worksheet, Section 3. Build them one at a time.)
 
-- Must 1: ___
-  - Done when: I ___ and I see ___.
-- Must 2: ___
-  - Done when: I ___ and I see ___.
-- Must 3: ___
-  - Done when: I ___ and I see ___.
+- Must remind me to study
+  - Done when: I finish one assignment and I see that every assignment is ticked.
+- Must give me breaks after assignments
+  - Done when: I set a timer and the time runs out and I see that the time ran out.
+- Must remind me to rest
+  - Done when: I finish resting or playing after settting a timer and I see that the time ran out.
 
 ## Later: do not build
 
