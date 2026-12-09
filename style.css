@@ -289,7 +289,7 @@ h2 {
 
 .assignment-item {
   display: grid;
-  grid-template-columns: 30px 1fr 40px;
+  grid-template-columns: 30px minmax(0, 1fr) auto 40px;
   align-items: center;
   gap: 10px;
   min-height: 58px;
@@ -307,7 +307,34 @@ h2 {
   cursor: pointer;
 }
 
+.assignment-select {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f3fbff;
+  color: var(--blue-dark);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.assignment-select:hover:not(:disabled),
+.assignment-select[aria-pressed="true"] {
+  background: #dff4ff;
+}
+
+.assignment-select:focus-visible {
+  outline: 3px solid #58b6e8;
+  outline-offset: 2px;
+}
+
+.assignment-select:disabled {
+  cursor: not-allowed;
+}
+
 .assignment-name {
+  min-width: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -394,6 +421,17 @@ h2 {
 .timer-grid .timer-panel:last-child .timer-icon {
   background: #d9f2ff;
   color: #258dca;
+}
+
+.selected-assignment {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #e2f5ff;
+  color: #176f9f;
+  font-size: 0.84rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .time-label {
@@ -514,6 +552,29 @@ h2 {
   margin-top: 6px;
   padding: 8px 16px;
   border-radius: 10px;
+}
+
+.game-link {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #d9f2ff;
+  color: #176f9f;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.game-link:hover,
+.game-link:focus-visible {
+  background: #c5eaff;
+  text-decoration: underline;
+}
+
+.game-link[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .sr-only {

@@ -4,11 +4,14 @@ const assignmentList = document.getElementById("assignmentList");
 const emptyMessage = document.getElementById("emptyMessage");
 const allDoneMessage = document.getElementById("allDoneMessage");
 const progressCount = document.getElementById("progressCount");
+const selectedAssignment = document.getElementById("selectedAssignment");
 
 let assignments = [];
+let selectedAssignmentId = null;
 
 try {
   const savedAssignments = JSON.parse(localStorage.getItem("studyBuddyAssignments") || "[]");
+  const savedSelectedAssignmentId = localStorage.getItem("studyBuddySelectedAssignment");
   if (Array.isArray(savedAssignments)) {
     assignments = savedAssignments.filter(
       (assignment) =>
@@ -18,6 +21,12 @@ try {
         typeof assignment.done === "boolean"
     );
   }
+  if (
+    typeof savedSelectedAssignmentId === "string" &&
+    assignments.some((assignment) => assignment.id === savedSelectedAssignmentId && !assignment.done)
+  ) {
+    selectedAssignmentId = savedSelectedAssignmentId;
+  }
 } catch (error) {
   localStorage.removeItem("studyBuddyAssignments");
 }
@@ -25,6 +34,11 @@ try {
 function saveAssignments() {
   try {
     localStorage.setItem("studyBuddyAssignments", JSON.stringify(assignments));
+    if (selectedAssignmentId) {
+      localStorage.setItem("studyBuddySelectedAssignment", selectedAssignmentId);
+    } else {
+      localStorage.removeItem("studyBuddySelectedAssignment");
+    }
   } catch (error) {
     // The assignment list can still work if device storage is unavailable.
   }
@@ -36,6 +50,7 @@ function renderAssignments() {
   assignments.forEach((assignment) => {
     const item = document.createElement("li");
     item.className = `assignment-item${assignment.done ? " done" : ""}`;
+    const isSelected = assignment.id === selectedAssignmentId && !assignment.done;
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
@@ -44,6 +59,9 @@ function renderAssignments() {
     checkbox.setAttribute("aria-label", `Mark ${assignment.name} complete`);
     checkbox.addEventListener("change", () => {
       assignment.done = checkbox.checked;
+      if (assignment.done && selectedAssignmentId === assignment.id) {
+        selectedAssignmentId = null;
+      }
       saveAssignments();
       renderAssignments();
     });
@@ -52,6 +70,19 @@ function renderAssignments() {
     name.className = "assignment-name";
     name.textContent = assignment.name;
 
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.className = "assignment-select";
+    selectButton.textContent = isSelected ? "Selected" : "Study";
+    selectButton.disabled = assignment.done;
+    selectButton.setAttribute("aria-label", `Study ${assignment.name}`);
+    selectButton.setAttribute("aria-pressed", String(isSelected));
+    selectButton.addEventListener("click", () => {
+      selectedAssignmentId = assignment.id;
+      saveAssignments();
+      renderAssignments();
+    });
+
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "delete-button";
@@ -59,13 +90,21 @@ function renderAssignments() {
     deleteButton.setAttribute("aria-label", `Delete ${assignment.name}`);
     deleteButton.addEventListener("click", () => {
       assignments = assignments.filter((entry) => entry.id !== assignment.id);
+      if (selectedAssignmentId === assignment.id) selectedAssignmentId = null;
       saveAssignments();
       renderAssignments();
     });
 
-    item.append(checkbox, name, deleteButton);
+    item.append(checkbox, name, selectButton, deleteButton);
     assignmentList.appendChild(item);
   });
+
+  const selected = assignments.find(
+    (assignment) => assignment.id === selectedAssignmentId && !assignment.done
+  );
+  selectedAssignment.textContent = selected
+    ? `Working on: ${selected.name}`
+    : "Choose an assignment above to focus on.";
 
   const completed = assignments.filter((assignment) => assignment.done).length;
   progressCount.textContent = `${completed}/${assignments.length}`;
@@ -126,30 +165,28 @@ function playFinishSound(status) {
     return;
   }
 
-  function playChime() {
+  function playBuzzer() {
     const startTime = finishSoundContext.currentTime;
 
-    [0, 0.5, 1].forEach((delay) => {
-      [880, 1320].forEach((frequency) => {
-        const oscillator = finishSoundContext.createOscillator();
-        const volume = finishSoundContext.createGain();
-        const toneStart = startTime + delay;
+    [0, 0.45, 0.9].forEach((delay) => {
+      const oscillator = finishSoundContext.createOscillator();
+      const volume = finishSoundContext.createGain();
+      const toneStart = startTime + delay;
 
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(frequency, toneStart);
-        volume.gain.setValueAtTime(0.0001, toneStart);
-        volume.gain.exponentialRampToValueAtTime(0.18, toneStart + 0.02);
-        volume.gain.exponentialRampToValueAtTime(0.0001, toneStart + 0.35);
-        oscillator.connect(volume);
-        volume.connect(finishSoundContext.destination);
-        oscillator.start(toneStart);
-        oscillator.stop(toneStart + 0.35);
-      });
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(110, toneStart);
+      volume.gain.setValueAtTime(0.0001, toneStart);
+      volume.gain.exponentialRampToValueAtTime(0.12, toneStart + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, toneStart + 0.3);
+      oscillator.connect(volume);
+      volume.connect(finishSoundContext.destination);
+      oscillator.start(toneStart);
+      oscillator.stop(toneStart + 0.3);
     });
   }
 
   if (finishSoundContext.state === "suspended") {
-    finishSoundContext.resume().then(playChime).catch((error) => {
+    finishSoundContext.resume().then(playBuzzer).catch((error) => {
       finishSoundUnavailable = true;
       status.textContent += " Sound could not play.";
       console.error("Could not play the timer finish sound.", error);
@@ -158,7 +195,7 @@ function playFinishSound(status) {
   }
 
   try {
-    playChime();
+    playBuzzer();
   } catch (error) {
     status.textContent += " Sound could not play.";
     console.error("Could not play the timer finish sound.", error);
@@ -280,7 +317,7 @@ function createTimer(
     }
 
     prepareFinishSound();
-    if (onStarted) onStarted();
+    if (onStarted && onStarted() === false) return;
     status.textContent = "Timer running";
     startButton.textContent = "Pause";
 
@@ -312,8 +349,49 @@ const breakMinutes = document.getElementById("breakMinutes");
 const breakStart = document.getElementById("breakStart");
 const breakReset = document.getElementById("breakReset");
 const breakStatus = document.getElementById("breakStatus");
+const gameLink = document.getElementById("gameLink");
+const studyStatus = document.getElementById("studyStatus");
 let breakLocked = true;
 let breakTimer;
+
+function enterStudyFullscreen() {
+  if (document.fullscreenElement) return;
+
+  if (!document.documentElement.requestFullscreen) {
+    studyStatus.textContent += " Full screen is unavailable in this browser.";
+    return;
+  }
+
+  document.documentElement.requestFullscreen().catch((error) => {
+    studyStatus.textContent += " Could not enter full screen.";
+    console.error("Could not enter full screen for study time.", error);
+  });
+}
+
+function exitStudyFullscreen() {
+  if (
+    document.fullscreenElement !== document.documentElement ||
+    !document.exitFullscreen
+  ) {
+    return;
+  }
+
+  document.exitFullscreen().catch((error) => {
+    studyStatus.textContent += " Could not exit full screen.";
+    console.error("Could not exit full screen after study time.", error);
+  });
+}
+
+function setGameLinkEnabled(enabled) {
+  gameLink.setAttribute("aria-disabled", String(!enabled));
+  gameLink.tabIndex = enabled ? 0 : -1;
+}
+
+gameLink.addEventListener("click", (event) => {
+  if (gameLink.getAttribute("aria-disabled") === "true") {
+    event.preventDefault();
+  }
+});
 
 function setBreakLocked(locked, resetTimer = true, lockedStatus = null) {
   breakLocked = locked;
@@ -324,7 +402,15 @@ function setBreakLocked(locked, resetTimer = true, lockedStatus = null) {
   });
   breakStart.disabled = locked;
   breakReset.disabled = locked;
-  breakStatus.textContent = locked ? (lockedStatus || "Locked until study time finishes") : "Ready for a break";
+  breakStatus.textContent = locked
+    ? (lockedStatus || "Locked until 30 minutes of study is complete")
+    : "Ready for a break";
+}
+
+function getStudyMinutes() {
+  const hours = Number(document.getElementById("studyHours").value) || 0;
+  const minutes = Number(document.getElementById("studyMinutes").value) || 0;
+  return (hours * 60) + minutes;
 }
 
 breakTimer = createTimer(
@@ -337,9 +423,9 @@ breakTimer = createTimer(
   "Time is up! Your break is finished.",
   null,
   null,
-  () => setBreakLocked(true, false, "Break finished. Locked until study time finishes."),
+  () => setBreakLocked(true, false, "Break finished. Study for another 30 minutes to unlock it."),
   () => {
-    if (breakLocked) breakStatus.textContent = "Locked until study time finishes";
+    if (breakLocked) breakStatus.textContent = "Locked until 30 minutes of study is complete";
   },
   "breakProgress"
 );
@@ -353,9 +439,30 @@ createTimer(
   "Ready to study",
   "Time is up! Study time is finished.",
   "studyHours",
-  () => setBreakLocked(true),
-  () => setBreakLocked(false),
-  () => setBreakLocked(true),
+  () => {
+    if (getStudyMinutes() < 30) {
+      studyStatus.textContent = "Study for at least 30 minutes to unlock a break.";
+      setBreakLocked(true, true, "Locked — study for at least 30 minutes.");
+      return false;
+    }
+    enterStudyFullscreen();
+    setBreakLocked(true, true, "Locked until 30 minutes of study is complete");
+    setGameLinkEnabled(false);
+  },
+  () => {
+    exitStudyFullscreen();
+    if (getStudyMinutes() >= 30) {
+      setBreakLocked(false);
+      setGameLinkEnabled(true);
+    } else {
+      setBreakLocked(true, true, "Locked — study for at least 30 minutes.");
+      setGameLinkEnabled(false);
+    }
+  },
+  () => {
+    setBreakLocked(true);
+    setGameLinkEnabled(false);
+  },
   "studyProgress"
 );
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Study Buddy</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <div class="background-shapes" aria-hidden="true">
@@ -55,7 +55,7 @@
           <div>
             <p class="step">AFTER STUDYING</p>
             <h2 id="breakTitle">Take a break</h2>
-            <p class="feature-description">Set a short break timer after finishing some study time.</p>
+            <p class="feature-description">Set a short break timer after finishing 30 minutes or more of study time.</p>
           </div>
           <span class="timer-icon" id="breakCornerLockIcon" role="img" aria-label="Break timer locked">🔒</span>
         </div>
@@ -74,9 +74,10 @@
           <span class="timer-progress-label">Time left</span>
         </div>
         <progress class="timer-progress" id="breakProgress" max="100" value="100" aria-label="Break time remaining">Time remaining</progress>
-        <p class="timer-status" id="breakStatus" aria-live="polite">Locked until study time finishes</p>
+        <p class="timer-status" id="breakStatus" aria-live="polite">Locked until 30 minutes of study is complete</p>
         <button class="timer-button" id="breakStart" type="button" disabled>Start break</button>
         <button class="reset-button" id="breakReset" type="button" disabled>Reset</button>
+        <a class="game-link" id="gameLink" href="https://www.crazygames.com/game/castle-wars-middle-ages" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">Play Castle Wars</a>
       </section>
 
       <section class="panel timer-panel" aria-labelledby="studyTitle">
@@ -84,7 +85,8 @@
           <div>
             <p class="step">FOCUS TIME</p>
             <h2 id="studyTitle">Time to study</h2>
-            <p class="feature-description">Set a timer and focus on your assignment.</p>
+            <p class="feature-description">Starting study opens full screen. Press Esc to leave early.</p>
+            <p class="selected-assignment" id="selectedAssignment" aria-live="polite">Choose an assignment above to focus on.</p>
           </div>
           <span class="timer-icon" aria-hidden="true">📚</span>
         </div>
@@ -113,6 +115,6 @@
     </div>
   </main>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=8"></script>
 </body>
 </html>
