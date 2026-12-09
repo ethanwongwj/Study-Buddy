@@ -214,7 +214,9 @@ function createTimer(
   onStarted = null,
   onFinished = null,
   onReset = null,
-  progressId = null
+  progressId = null,
+  onTick = null,
+  fixedSeconds = null
 ) {
   const minutesInput = document.getElementById(minutesInputId);
   const hoursInput = hoursInputId ? document.getElementById(hoursInputId) : null;
@@ -229,6 +231,9 @@ function createTimer(
   let intervalId = null;
 
   function getTotalSeconds() {
+    if (fixedSeconds !== null) {
+      return typeof fixedSeconds === "function" ? fixedSeconds() : fixedSeconds;
+    }
     const minutes = Number(minutesInput.value) || 0;
     const hours = hoursInput ? (Number(hoursInput.value) || 0) : 0;
     return (hours * 60 + minutes) * 60;
@@ -273,7 +278,7 @@ function createTimer(
 
   startButton.dataset.startText = startButton.textContent;
 
-  minutesInput.addEventListener("change", () => {
+  if (minutesInput) minutesInput.addEventListener("change", () => {
     const maximum = Number(minutesInput.max);
     const minimum = Number(minutesInput.min);
     let minutes = Number(minutesInput.value);
@@ -324,6 +329,7 @@ function createTimer(
     intervalId = window.setInterval(() => {
       remainingSeconds -= 1;
       updateDisplay();
+      if (onTick) onTick();
 
       if (remainingSeconds <= 0) {
         stopTimer();
@@ -345,7 +351,6 @@ function createTimer(
 const breakPanel = document.getElementById("breakPanel");
 const breakLockIcon = document.getElementById("breakLockIcon");
 const breakCornerLockIcon = document.getElementById("breakCornerLockIcon");
-const breakMinutes = document.getElementById("breakMinutes");
 const breakStart = document.getElementById("breakStart");
 const breakReset = document.getElementById("breakReset");
 const breakStatus = document.getElementById("breakStatus");
@@ -353,6 +358,7 @@ const gameLink = document.getElementById("gameLink");
 const studyStatus = document.getElementById("studyStatus");
 let breakLocked = true;
 let breakTimer;
+let breakBonusSeconds = 0;
 
 function enterStudyFullscreen() {
   if (document.fullscreenElement) return;
@@ -403,7 +409,7 @@ function setBreakLocked(locked, resetTimer = true, lockedStatus = null) {
   breakStart.disabled = locked;
   breakReset.disabled = locked;
   breakStatus.textContent = locked
-    ? (lockedStatus || "Locked until 30 minutes of study is complete")
+    ? (lockedStatus || "Locked until study time is completed")
     : "Ready for a break";
 }
 
@@ -414,7 +420,7 @@ function getStudyMinutes() {
 }
 
 breakTimer = createTimer(
-  "breakMinutes",
+  null,
   "breakDisplay",
   "breakStatus",
   "breakStart",
@@ -423,12 +429,186 @@ breakTimer = createTimer(
   "Time is up! Your break is finished.",
   null,
   null,
-  () => setBreakLocked(true, false, "Break finished. Study for another 30 minutes to unlock it."),
   () => {
-    if (breakLocked) breakStatus.textContent = "Locked until 30 minutes of study is complete";
+    breakBonusSeconds = 0;
+    garden.extraBreakSeconds = 0;
+    saveGarden();
+    setBreakLocked(true, false, "Break finished. Study for another minute to unlock it.");
   },
-  "breakProgress"
+  () => {
+    if (breakLocked) breakStatus.textContent = "Locked until study time is completed";
+  },
+  "breakProgress",
+  null,
+  () => 300 + breakBonusSeconds
 );
+
+breakReset.addEventListener("click", () => {
+  breakBonusSeconds = 0;
+  if (typeof garden !== "undefined") {
+    garden.extraBreakSeconds = 0;
+    saveGarden();
+  }
+  breakTimer.reset();
+});
+
+const gardenStorageKey = "studyBuddyAppleGarden";
+const appleTree = document.getElementById("appleTree");
+const appleCount = document.getElementById("appleCount");
+const growthStatus = document.getElementById("growthStatus");
+const collectAppleButton = document.getElementById("collectApple");
+const useOneAppleButton = document.getElementById("useOneApple");
+const useAllApplesButton = document.getElementById("useAllApples");
+const plantTreeButton = document.getElementById("plantTree");
+const plantedTrees = document.getElementById("plantedTrees");
+
+let garden = {
+  lifetimeStudyMinutes: 0,
+  onTreeApples: 0,
+  savedApples: 0,
+  usedApples: 0,
+  extraBreakSeconds: 0,
+  plantedTrees: 0
+};
+
+try {
+  const savedGarden = JSON.parse(localStorage.getItem(gardenStorageKey) || "null");
+  if (savedGarden && typeof savedGarden === "object") {
+    garden.lifetimeStudyMinutes = Math.max(0, Number(savedGarden.lifetimeStudyMinutes) || 0);
+    garden.onTreeApples = Math.max(0, Math.min(10, Number(savedGarden.onTreeApples) || 0));
+    garden.savedApples = Math.max(0, Number(savedGarden.savedApples) || 0);
+    garden.usedApples = Math.max(0, Number(savedGarden.usedApples) || 0);
+    garden.extraBreakSeconds = 0;
+    breakBonusSeconds = 0;
+    garden.plantedTrees = Math.max(0, Number(savedGarden.plantedTrees) || 0);
+  }
+} catch (error) {
+  localStorage.removeItem(gardenStorageKey);
+}
+
+try {
+  const savedGarden = JSON.parse(localStorage.getItem(gardenStorageKey) || "null");
+  if (savedGarden && typeof savedGarden === "object") {
+    savedGarden.extraBreakSeconds = 0;
+    localStorage.setItem(gardenStorageKey, JSON.stringify(savedGarden));
+  }
+} catch (error) {
+  // The bonus reset can still work if device storage is unavailable.
+}
+
+function saveGarden() {
+  try {
+    localStorage.setItem(gardenStorageKey, JSON.stringify(garden));
+  } catch (error) {
+    // The garden can still work if device storage is unavailable.
+  }
+}
+
+function getRipeAppleCount() {
+  return garden.onTreeApples;
+}
+
+function updateGarden() {
+  const treeStage = 4;
+  const ripeApples = getRipeAppleCount();
+
+  appleTree.className = `tree stage-${treeStage}`;
+  appleTree.setAttribute(
+    "aria-label",
+    treeStage === 4 ? "Mature apple tree" : `Apple tree at growth stage ${treeStage}`
+  );
+  appleCount.textContent = `Saved apples: ${garden.savedApples}`;
+
+  appleTree.querySelectorAll(".apple").forEach((apple) => apple.remove());
+  const applePositions = [
+    [32, 72], [74, 48], [112, 62], [154, 46], [196, 72],
+    [48, 112], [94, 98], [142, 108], [188, 118], [128, 42]
+  ];
+  for (let index = 0; index < ripeApples; index += 1) {
+    const apple = document.createElement("span");
+    apple.className = "apple";
+    apple.style.left = `${applePositions[index][0]}px`;
+    apple.style.top = `${applePositions[index][1]}px`;
+    appleTree.appendChild(apple);
+  }
+
+  if (treeStage < 4) {
+    const stageProgress = garden.lifetimeStudyMinutes % 5;
+    growthStatus.textContent = `${stageProgress}/5 minutes until the tree grows.`;
+  } else {
+    growthStatus.textContent = `${ripeApples}/10 apples on the tree. One grows every 30 seconds of study.`;
+  }
+
+  collectAppleButton.disabled = ripeApples < 1;
+  useOneAppleButton.disabled = garden.savedApples < 1;
+  useAllApplesButton.disabled = garden.savedApples < 1;
+  plantTreeButton.disabled = garden.savedApples < 10;
+
+  plantedTrees.innerHTML = "";
+  for (let index = 0; index < garden.plantedTrees; index += 1) {
+    const tree = document.createElement("div");
+    tree.className = "planted-tree-stage-1";
+    tree.setAttribute("aria-label", "Planted bonus tree at stage 1");
+    tree.innerHTML = '<div class="planted-tree-crown"></div><div class="planted-tree-trunk"></div>';
+    plantedTrees.appendChild(tree);
+  }
+}
+
+function addStudyMinutesToGarden(minutes) {
+  garden.lifetimeStudyMinutes += minutes;
+  saveGarden();
+  updateGarden();
+}
+
+function updateBreakBonus(extraSeconds) {
+  garden.extraBreakSeconds = Math.min(2400, garden.extraBreakSeconds + extraSeconds);
+  breakBonusSeconds = garden.extraBreakSeconds;
+  breakTimer.reset();
+  if (breakLocked) {
+    setBreakLocked(true, false, "Locked until study time is completed");
+  } else {
+    breakStatus.textContent = "Ready for a break";
+  }
+  saveGarden();
+}
+
+collectAppleButton.addEventListener("click", () => {
+  if (getRipeAppleCount() < 1) return;
+  garden.onTreeApples -= 1;
+  garden.savedApples += 1;
+  saveGarden();
+  updateGarden();
+});
+
+useOneAppleButton.addEventListener("click", () => {
+  if (garden.savedApples < 1) return;
+  garden.savedApples -= 1;
+  garden.usedApples += 1;
+  updateBreakBonus(150);
+  updateGarden();
+});
+
+plantTreeButton.addEventListener("click", () => {
+  if (garden.savedApples < 10) return;
+  garden.savedApples -= 10;
+  garden.usedApples += 10;
+  garden.plantedTrees += 1;
+  saveGarden();
+  updateGarden();
+});
+
+useAllApplesButton.addEventListener("click", () => {
+  if (garden.savedApples < 1) return;
+  const appleTotal = garden.savedApples;
+  garden.savedApples = 0;
+  garden.usedApples += appleTotal;
+  updateBreakBonus(appleTotal * 150);
+  updateGarden();
+});
+
+updateGarden();
+
+let studyTickSeconds = 0;
 
 createTimer(
   "studyMinutes",
@@ -440,30 +620,93 @@ createTimer(
   "Time is up! Study time is finished.",
   "studyHours",
   () => {
-    if (getStudyMinutes() < 30) {
-      studyStatus.textContent = "Study for at least 30 minutes to unlock a break.";
-      setBreakLocked(true, true, "Locked — study for at least 30 minutes.");
+    if (getStudyMinutes() < 1) {
+      studyStatus.textContent = "Set at least 1 minute";
       return false;
     }
+
+    if (getStudyMinutes() > 179) {
+      studyStatus.textContent = "Study time can be up to 2 hours 59 minutes";
+      return false;
+    }
+
     enterStudyFullscreen();
-    setBreakLocked(true, true, "Locked until 30 minutes of study is complete");
+    setBreakLocked(true, true, "Locked until study time is completed");
     setGameLinkEnabled(false);
   },
   () => {
+    studyTickSeconds = 0;
     exitStudyFullscreen();
-    if (getStudyMinutes() >= 30) {
+    if (getStudyMinutes() >= 1) {
       setBreakLocked(false);
       setGameLinkEnabled(true);
     } else {
-      setBreakLocked(true, true, "Locked — study for at least 30 minutes.");
+      setBreakLocked(true, true, "Locked — study for at least 1 minute.");
       setGameLinkEnabled(false);
     }
   },
   () => {
+    studyTickSeconds = 0;
     setBreakLocked(true);
     setGameLinkEnabled(false);
   },
-  "studyProgress"
+  "studyProgress",
+  () => {
+    studyTickSeconds += 1;
+    if (studyTickSeconds >= 30) {
+      studyTickSeconds = 0;
+      if (garden.onTreeApples < 10) {
+        garden.onTreeApples += 1;
+        saveGarden();
+        updateGarden();
+      }
+    }
+  }
 );
 
 renderAssignments();
+
+const welcomeGuide = document.getElementById("welcomeGuide");
+const guideClose = document.getElementById("guideClose");
+
+if (localStorage.getItem("studyBuddyGuideDismissed") === "true") {
+  welcomeGuide.hidden = true;
+}
+
+guideClose.addEventListener("click", () => {
+  welcomeGuide.hidden = true;
+  try {
+    localStorage.setItem("studyBuddyGuideDismissed", "true");
+  } catch (error) {
+    // The guide can still close if device storage is unavailable.
+  }
+});
+
+const fullscreenButton = document.getElementById("fullscreenButton");
+
+function updateFullscreenButton() {
+  const isFullscreen = Boolean(document.fullscreenElement);
+  fullscreenButton.textContent = isFullscreen ? "Exit full screen" : "Full screen";
+  fullscreenButton.setAttribute(
+    "aria-label",
+    isFullscreen ? "Exit full screen" : "Enter full screen"
+  );
+}
+
+fullscreenButton.addEventListener("click", () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch((error) => {
+      console.error("Could not exit full screen.", error);
+    });
+  } else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch((error) => {
+      fullscreenButton.textContent = "Full screen unavailable";
+      console.error("Could not enter full screen.", error);
+    });
+  } else {
+    fullscreenButton.textContent = "Full screen unavailable";
+  }
+});
+
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+updateFullscreenButton();

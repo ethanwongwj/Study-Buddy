@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Study Buddy</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
   <div class="background-shapes" aria-hidden="true">
@@ -23,11 +23,27 @@
         <p class="eyebrow">MY STUDY PLAN</p>
         <h1>Study Buddy</h1>
       </div>
-      <div class="progress-badge" id="progressBadge" aria-live="polite">
-        <strong id="progressCount">0/0</strong>
-        <span>done</span>
+      <div class="header-actions">
+        <button class="fullscreen-button" id="fullscreenButton" type="button" aria-label="Enter full screen">Full screen</button>
+        <div class="progress-badge" id="progressBadge" aria-live="polite">
+          <strong id="progressCount">0/0</strong>
+          <span>done</span>
+        </div>
       </div>
     </header>
+
+    <aside class="panel welcome-guide" id="welcomeGuide" aria-labelledby="welcomeTitle">
+      <div class="welcome-copy">
+        <p class="step">HOW TO USE STUDY BUDDY</p>
+        <h2 id="welcomeTitle">Welcome! Here's what to do.</h2>
+        <ul>
+          <li><strong>Study:</strong> Choose an assignment, set your study time, and press Start study. The timer opens full screen.</li>
+          <li><strong>Break:</strong> Finish study time to unlock the break timer. Apples cannot change the break length unless you use an apple bonus button.</li>
+          <li><strong>Bonus:</strong> Study for 30 seconds to grow an apple. Apples can add break time or be used to plant more trees.</li>
+        </ul>
+      </div>
+      <button class="guide-close" id="guideClose" type="button" aria-label="Close instructions">×</button>
+    </aside>
 
     <section class="panel assignments-panel" aria-labelledby="assignmentsTitle">
       <div class="section-heading">
@@ -55,26 +71,20 @@
           <div>
             <p class="step">AFTER STUDYING</p>
             <h2 id="breakTitle">Take a break</h2>
-            <p class="feature-description">Set a short break timer after finishing 30 minutes or more of study time.</p>
+            <p class="selected-assignment">Time to take a break!</p>
           </div>
           <span class="timer-icon" id="breakCornerLockIcon" role="img" aria-label="Break timer locked">🔒</span>
         </div>
 
-        <label class="time-label" for="breakMinutes">Break length</label>
-        <div class="timer-controls">
-          <input id="breakMinutes" class="minutes-input" type="number" min="1" max="45" value="15" aria-label="Break minutes">
-          <span>minutes</span>
-        </div>
-
         <div class="break-time-wrap">
           <span class="timer-icon break-lock-indicator" id="breakLockIcon" role="img" aria-label="Break timer locked">🔒</span>
-          <div class="timer-display" id="breakDisplay" aria-live="polite">15:00</div>
+          <div class="timer-display" id="breakDisplay" aria-live="polite">05:00</div>
         </div>
         <div class="timer-progress-row">
           <span class="timer-progress-label">Time left</span>
         </div>
         <progress class="timer-progress" id="breakProgress" max="100" value="100" aria-label="Break time remaining">Time remaining</progress>
-        <p class="timer-status" id="breakStatus" aria-live="polite">Locked until 30 minutes of study is complete</p>
+        <p class="timer-status" id="breakStatus" aria-live="polite">Locked until study time is completed</p>
         <button class="timer-button" id="breakStart" type="button" disabled>Start break</button>
         <button class="reset-button" id="breakReset" type="button" disabled>Reset</button>
         <a class="game-link" id="gameLink" href="https://www.crazygames.com/game/castle-wars-middle-ages" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">Play Castle Wars</a>
@@ -85,12 +95,12 @@
           <div>
             <p class="step">FOCUS TIME</p>
             <h2 id="studyTitle">Time to study</h2>
-            <p class="feature-description">Starting study opens full screen. Press Esc to leave early.</p>
             <p class="selected-assignment" id="selectedAssignment" aria-live="polite">Choose an assignment above to focus on.</p>
           </div>
           <span class="timer-icon" aria-hidden="true">📚</span>
         </div>
 
+        <div class="timer-display" id="studyDisplay" aria-live="polite">00:25:00</div>
         <label class="time-label">Study length</label>
         <div class="timer-controls study-time-controls">
           <div>
@@ -98,12 +108,11 @@
             <span>hours</span>
           </div>
           <div>
-            <input id="studyMinutes" class="minutes-input" type="number" min="0" max="59" value="45" aria-label="Study minutes">
+            <input id="studyMinutes" class="minutes-input" type="number" min="0" max="59" value="25" aria-label="Study minutes">
             <span>minutes</span>
           </div>
         </div>
 
-        <div class="timer-display" id="studyDisplay" aria-live="polite">00:45:00</div>
         <div class="timer-progress-row">
           <span class="timer-progress-label">Time left</span>
         </div>
@@ -113,8 +122,39 @@
         <button class="reset-button" id="studyReset" type="button">Reset</button>
       </section>
     </div>
+
+    <section class="panel garden-panel" aria-labelledby="gardenTitle">
+      <div class="garden-heading">
+        <div>
+          <p class="step">MY ORCHARD</p>
+          <h2 id="gardenTitle">Bonus section</h2>
+        </div>
+        <p class="apple-count" id="appleCount" aria-live="polite">Saved apples: 0</p>
+      </div>
+
+      <div class="orchard" aria-label="Apple tree garden">
+        <div class="plot-flower flower-left" aria-hidden="true"><span></span></div>
+        <div class="plot-bush bush-left" aria-hidden="true"></div>
+        <div class="plot-flower flower-right" aria-hidden="true"><span></span></div>
+        <div class="plot-bush bush-right" aria-hidden="true"></div>
+        <div class="planted-trees" id="plantedTrees" aria-label="Planted bonus trees"></div>
+        <div class="tree stage-4" id="appleTree" role="img" aria-label="Mature apple tree">
+          <div class="tree-crown"></div>
+          <div class="tree-trunk"></div>
+        </div>
+        <div class="orchard-ground"></div>
+      </div>
+
+      <p class="growth-status" id="growthStatus" aria-live="polite">0/5 minutes until the tree grows.</p>
+      <div class="garden-actions">
+        <button class="garden-button" id="collectApple" type="button" disabled>Collect apple</button>
+        <button class="garden-button" id="useOneApple" type="button" disabled>Use 1 apple for 2 minutes 30 seconds extra break time</button>
+        <button class="garden-button" id="useAllApples" type="button" disabled>Use all apples for 2 minutes 30 seconds each</button>
+        <button class="garden-button" id="plantTree" type="button" disabled>Plant more trees for 10 apples each</button>
+      </div>
+    </section>
   </main>
 
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=40"></script>
 </body>
 </html>
