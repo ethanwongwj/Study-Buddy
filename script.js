@@ -453,6 +453,7 @@ breakReset.addEventListener("click", () => {
 });
 
 const gardenStorageKey = "studyBuddyAppleGarden";
+const appleBreakBonusSeconds = 15;
 const appleTree = document.getElementById("appleTree");
 const appleCount = document.getElementById("appleCount");
 const growthStatus = document.getElementById("growthStatus");
@@ -584,7 +585,7 @@ useOneAppleButton.addEventListener("click", () => {
   if (garden.savedApples < 1) return;
   garden.savedApples -= 1;
   garden.usedApples += 1;
-  updateBreakBonus(150);
+  updateBreakBonus(appleBreakBonusSeconds);
   updateGarden();
 });
 
@@ -602,7 +603,7 @@ useAllApplesButton.addEventListener("click", () => {
   const appleTotal = garden.savedApples;
   garden.savedApples = 0;
   garden.usedApples += appleTotal;
-  updateBreakBonus(appleTotal * 150);
+  updateBreakBonus(appleTotal * appleBreakBonusSeconds);
   updateGarden();
 });
 
